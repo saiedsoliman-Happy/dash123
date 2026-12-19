@@ -419,6 +419,8 @@ body.upopen .upm{display:grid;animation:fd .2s}
 .gate{position:fixed;inset:0;z-index:200;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);display:grid;place-items:center;padding:16px}
 .gatec{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;display:grid;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.25);text-align:center}.gatec h2{margin:0}.gatec p{margin:0}.gti{width:56px;height:56px;margin:0 auto}
 .gatec label{display:grid;gap:6px;text-align:left;font-size:13px;color:var(--mut);font-weight:600}.gatec input{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:15px}.gatec .btn{justify-content:center;padding:12px}
+
+.shc{display:inline-flex;white-space:normal;align-items:center;background:color-mix(in srgb,#22C55E 14%,transparent);color:#16A34A;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
@@ -1279,14 +1281,14 @@ window.addEventListener("afterprint",()=>document.body.classList.remove("prn"));
 const TRACK_URL="https://script.google.com/macros/s/AKfycbwXo7n9hc1FqHQP1we-z1CNrzXWCD1QBO0tJlvIlsCaNuCATmWcDgyrzOeLpThNeSRw4A/exec";// Google Apps Script web app link goes here
 let ME=LS.get("bosta_v3_user",null),VID=LS.get("bosta_v3_vid","");if(!VID){VID=Math.random().toString(36).slice(2,10);LS.set("bosta_v3_vid",VID)}
 const devName=()=>{const u=navigator.userAgent;return(/iPhone|iPad/.test(u)?"iPhone":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":/Linux/.test(u)?"Linux":"Other")+" - "+(/Edg\//.test(u)?"Edge":/Chrome\//.test(u)?"Chrome":/Safari\//.test(u)?"Safari":/Firefox\//.test(u)?"Firefox":"Browser")};
-const trURL=()=>LS.get("bosta_v3_trackurl","")||TRACK_URL;function track(t,p){if(!trURL()||!ME)return;try{fetch(trURL(),{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({t,n:ME.n,c:ME.c||"",p:p||"",d:devName(),v:VID})})}catch(e){}}
+const trURL=()=>LS.get("bosta_v3_trackurl","")||TRACK_URL;function track(t,p){if(!trURL()||!ME)return;try{fetch(trURL(),{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({t,n:ME.n,c:ME.c||"",p:p||"",d:devName(),v:VID})}).catch(()=>{})}catch(e){}}
 let lastTV="";function trackView(){if(view!=lastTV){lastTV=view;const T=TABS.find(t=>t[0]==view);if(sessionStorage.getItem("bosta_open"))track("page",T?T[1]:view)}}
 function gate(){return new Promise(res=>{if(ME&&ME.n){res();return}const g=document.createElement("div");g.className="gate";g.innerHTML=`<form class="gatec"><img src="${(document.querySelector('link[rel="apple-touch-icon"]')||{}).href||""}" alt="" class="gti"><h2>Bosta Fleet LM</h2><p class="sub">Write your name to open the dashboard.</p><label>Your name<input id="gn" required minlength="2" autocomplete="name" placeholder="e.g. Ahmed Ali"></label><label>Phone or Bosta email (optional)<input id="gc" autocomplete="email" placeholder="01xxxxxxxxx"></label><button class="btn p" type="submit">Open dashboard</button></form>`;document.body.appendChild(g);setTimeout(()=>$("#gn").focus(),50);
  g.querySelector("form").onsubmit=e=>{e.preventDefault();ME={n:$("#gn").value.trim(),c:$("#gc").value.trim()};LS.set("bosta_v3_user",ME);g.remove();res()}})}
 async function startTrack(){await gate();if(!sessionStorage.getItem("bosta_open")){sessionStorage.setItem("bosta_open","1");track("open",(TABS.find(t=>t[0]==view)||[])[1]||"")}lastTV=view}
 // owner panel: open the link with #owner at the end
 async function ownerPanel(){const url=LS.get("bosta_v3_trackurl","")||TRACK_URL;let key=sessionStorage.getItem("bosta_okey")||"";
- const ask=(msg)=>{openM(`<h2 style="margin-top:0">Owner access</h2><p class="sub">${msg||"Only the owner has this password. It is checked by your Google Sheet, not stored in the dashboard."}</p><form id="okf" class="tools" style="margin:12px 0"><input id="okk" type="password" placeholder="Owner password" style="flex:1;min-width:220px" autocomplete="current-password"><button class="btn p" type="submit">Open</button></form>`,"sm");$("#okf").onsubmit=e=>{e.preventDefault();key=$("#okk").value;sessionStorage.setItem("bosta_okey",key);ownerPanel()};setTimeout(()=>$("#okk").focus(),50)};
+ const ask=(msg)=>{openM(`<h2 style="margin-top:0">Owner access</h2><p class="sub">${msg||"Only the owner has this password. It is checked by your Google Sheet, not stored in the dashboard."}</p><form id="okf" class="tools" style="margin:12px 0"><input id="okk" type="password" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="Owner password" style="flex:1;min-width:220px" autocomplete="current-password"><button class="btn p" type="submit">Open</button></form>`,"sm");$("#okf").onsubmit=e=>{e.preventDefault();key=$("#okk").value.replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-1632).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-1776).trim();sessionStorage.setItem("bosta_okey",key);ownerPanel()};setTimeout(()=>$("#okk").focus(),50)};
  if(!url){openM(`<h2 style="margin-top:0">Owner access</h2><div class="note">The visit log is not connected yet. Put the Google Apps Script link in TRACK_URL inside the file.</div>`,"sm");return}
  if(!key)return ask();openM('<div class="note">Loading the visit log...</div>',"sm");
  let J;try{J=await (await fetch(url+"?key="+encodeURIComponent(key)+"&a=log")).json()}catch(e){openM(`<div class="note">Could not reach the Google Sheet. Check your internet.</div>`,"sm");return}
@@ -1302,6 +1304,30 @@ async function ownerPanel(){const url=LS.get("bosta_v3_trackurl","")||TRACK_URL;
  <div class="tools"><button class="btn s" id="okx">Lock owner page</button></div>`);
  $("#okx").onclick=()=>{sessionStorage.removeItem("bosta_okey");closeM();toast("Owner page locked")}}
 window.addEventListener("hashchange",()=>{if(location.hash=="#owner")ownerPanel()});
+
+// ---------- shared data: the owner's uploads reach everyone
+let LUP=null,RV=LS.get("bosta_v3_rv",{days:{},stars:0,cfg:0}),PEND=LS.get("bosta_v3_pend",{days:[],stars:false}),SHST="";
+const pubKey=()=>LS.get("bosta_v3_pubkey","");
+async function syncDown(quiet){const u=trURL();if(!u)return;let I;try{I=await (await tmo(fetch(u+"?a=idx"),15000)).json()}catch(e){return}if(!I||!I.days)return;LUP=I;
+ let ch=0,last="";const need=Object.keys(I.days).filter(k=>!DAYS[k]||RV.days[k]!=I.days[k]);
+ for(const k of need){try{const D=await (await tmo(fetch(u+"?a=day&d="+encodeURIComponent(k)),30000)).json();if(D&&D.d){DAYS[k]=D;RV.days[k]=I.days[k];ch++;if(k>last)last=k}}catch(e){}}
+ if(I.stars&&RV.stars!=I.stars){try{const S=await (await tmo(fetch(u+"?a=stars"),30000)).json();if(S&&S.m){STARS=S;RV.stars=I.stars;LS.set("bosta_v2_stars",STARS);ch++}}catch(e){}}
+ if(I.cfg&&RV.cfg!=I.cfg.v){Object.assign(CFG.tg,I.cfg.tg||{});Object.assign(CFG.sd,I.cfg.sd||{});LS.set("bosta_v3_cfg",CFG);RV.cfg=I.cfg.v;ch++}
+ LS.set("bosta_v3_rv",RV);if(!ch)return;LS.set("bosta_v2_days",DAYS);AGG=null;
+ if(last){const top=Object.keys(DAYS).sort().pop();if(last==top){cur=last;ALL=false}}render();renderUp();if(!quiet||last)toast("Latest data loaded"+(last?" - "+last:""))}
+function shareAsk(then,msg){openM(`<h2 style="margin-top:0">Share with your team</h2><p class="sub">${msg||"Write the owner password once on this device. After that, every file you upload here reaches everyone who opens the dashboard."}</p><form id="pkf" class="tools" style="margin:12px 0"><input id="pkk" type="password" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="Owner password" style="flex:1;min-width:220px"><button class="btn p" type="submit">Share</button></form><p class="sub">Uploads from other people stay on their own device.</p>`,"sm");
+ $("#pkf").onsubmit=e=>{e.preventDefault();const k=$("#pkk").value.replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-1632).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-1776).trim();LS.set("bosta_v3_pubkey",k);closeM();then()};setTimeout(()=>$("#pkk").focus(),50)}
+function shareUp(dk,st,tg){if(!trURL())return;if(dk&&!PEND.days.includes(dk))PEND.days.push(dk);if(st)PEND.stars=true;if(tg)PEND.cfg=true;LS.set("bosta_v3_pend",PEND);flushUp(false)}
+async function flushUp(ask){if(!PEND.days.length&&!PEND.stars&&!PEND.cfg)return; SHST="Sharing with the team ...";renderUpChip();const body={a:"pub",by:(ME&&ME.n)||"",days:{},stars:PEND.stars?STARS:null,cfg:PEND.cfg||PEND.days.length?{tg:CFG.tg,sd:CFG.sd}:null};PEND.days.forEach(k=>{if(DAYS[k])body.days[k]=DAYS[k]});
+ let J;try{J=await (await tmo(fetch(trURL(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}),120000)).json()}catch(e){SHST="Not shared yet - no connection. It will try again next time you open the dashboard.";renderUpChip();toast("Saved here. Sharing with the team failed - check your internet.");return}
+ if(J.error){SHST="Not shared - "+J.error;renderUpChip();return}
+ if(J.idx){LUP=J.idx;Object.keys(body.days).forEach(k=>RV.days[k]=J.idx.days[k]);if(body.stars)RV.stars=J.idx.stars;if(J.idx.cfg)RV.cfg=J.idx.cfg.v;LS.set("bosta_v3_rv",RV)}
+ PEND={days:[],stars:false};LS.set("bosta_v3_pend",PEND);SHST="Shared with the team - everyone sees it now";renderUpChip();toast("Shared with the team")}
+function renderUpChip(){const c=$("#shchip");if(c){c.textContent=SHST||"";c.style.display=SHST?"":"none"}}
+function shareAll(){Object.keys(DAYS).forEach(k=>{if(DAYS[k]!==SEED_DAY&&k!=SEED_DAY.d&&!PEND.days.includes(k))PEND.days.push(k)});PEND.stars=true;PEND.cfg=true;LS.set("bosta_v3_pend",PEND);flushUp(true)}
+document.addEventListener("click",e=>{if(e.target.closest("#shall")){upOpen(false);shareAll()}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible")syncDown(true)});
+setInterval(()=>{if(document.visibilityState=="visible")syncDown(true)},5*60000);
 
 // ---------- upload + calculation
 const pad=n=>String(n).padStart(2,"0"),wait=()=>new Promise(r=>setTimeout(r,40));
@@ -1326,7 +1352,7 @@ function buildDay(att,names){const hd=att[0].map(x=>String(x).trim().toLowerCase
  const sh={};rec.forEach((c,id)=>{if(hubs[hubOf.get(id)])sh[id]=c.d+c.k+c.r});
  return{d:top,nw,lm,sh,lmst:{rows:n+noid,rm:lmRm},dates:ds,built:new Date().toLocaleString("en-GB"),at:names.at,st:names.st,n,m:mine,un:un.size,xh,du:dups,noid,hubs,abs}}
 function renderUp(msgTxt,err){const d=day()||SEED_DAY,c=t=>`<span>${t}</span>`;
- const chips=`<div class="chk">${c("Day shown: <b>"+d.d+"</b>")}${c("Attempts file: <b>"+d.at+"</b> ("+f(d.n)+" rows)")}${c("In your "+HUBS.length+" hubs: <b>"+f(d.m)+"</b> shipments")}${c("Stars list: <b>"+d.st+"</b> ("+f(STARS?STARS.m.length:0)+" stars in your hubs)")}${d.un?c(f(d.un)+" star IDs worked in your hubs but are not in the Stars file (not counted)"):""}${d.du?c(f(d.du)+" duplicate tracking IDs"):""}${c(DB&&DBW?"Saved for everyone (shared)":"Saved on this device only")}${c(f(Object.keys(DAYS).length)+" days stored")}</div>`;
+ const chips=`<div class="chk">${c("Day shown: <b>"+d.d+"</b>")}${c("Attempts file: <b>"+d.at+"</b> ("+f(d.n)+" rows)")}${c("In your "+HUBS.length+" hubs: <b>"+f(d.m)+"</b> shipments")}${c("Stars list: <b>"+d.st+"</b> ("+f(STARS?STARS.m.length:0)+" stars in your hubs)")}${d.un?c(f(d.un)+" star IDs worked in your hubs but are not in the Stars file (not counted)"):""}${d.du?c(f(d.du)+" duplicate tracking IDs"):""}${c("Every upload is shared with the whole team")}${LUP&&LUP.by?c("Last upload: <b>"+esc(LUP.by)+"</b> - "+new Date(LUP.at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"})):""}<span id="shchip" class="shc" style="${SHST?"":"display:none"}">${SHST}</span>${TRACK_URL?`<button class="btn s" id="shall" type="button">Send all my days to the team</button>`:""}${c(f(Object.keys(DAYS).length)+" days stored")}</div>`;
  $("#up").innerHTML=`<div class="drop" id="dz"><svg class="dzi" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>Drop the Stars and Attempts files</b><span class="sub">A Targets file or a BF Schema pay sheet works too. Every page updates.</span><label class="btn p" for="fi">Choose files</label><input id="fi" type="file" accept=".xlsx,.xls,.csv" multiple hidden>${msgTxt?`<div class="${err?"err":"ok2"}">${msgTxt}</div>`:""}</div>${chips}`}
 async function handle(files){files=[...files];if(!files.length)return;upOpen(true);if(!window.XLSX){renderUp("The Excel reader could not load. Check your internet connection and reload.",1);return}
  let att=null,stars=null,tgf=null,schU=false,SCHMSG="",nm={at:"",st:""};
@@ -1344,6 +1370,7 @@ async function handle(files){files=[...files];if(!files.length)return;upOpen(tru
   if(stars){STARS=stars;await persistStars()}
   if(att){renderUp("Calculating ...");await wait();const dd=buildDay(att,{at:nm.at,st:nm.st||(day()&&day().st)||"previous list"});DAYS[dd.d]=dd;ALL=false;AGG=null;PERSIST.delete(dd.d);cur=dd.d;SENT[cur]=SENT[cur]||[];await persistAll();wa.sel.clear();wa.queue=[];render();renderUp("Done - "+dd.d+" is calculated and saved.");toast("Updated - "+dd.d+" is ready on every page");setTimeout(()=>upOpen(false),1600)}
   else if(stars||tgf||schU){render();renderUp(stars?"Stars list updated. Now drop the Attempts file.":tgf?"Targets and standards updated.":SCHMSG||"BF Schema updated - "+SCH.rows.length+" zones.");if(schU&&!stars&&!tgf){if(!SCHMSG)view="bf";render();setTimeout(()=>upOpen(false),1400)}}
+  if(att||stars||tgf)shareUp(att?cur:null,!!stars,!!tgf);
   else throw new Error("Please include the Attempts export.")}
  catch(e){renderUp(e.message||String(e),1)}}
 $("#up").addEventListener("change",e=>{if(e.target.id=="fi"){handle(e.target.files);e.target.value=""}});
@@ -1355,7 +1382,8 @@ function countUp(root){root.querySelectorAll(".k b,.sk b,.gn,.up,.rgn,.abk b,.ms
  const go=n=>{const p=Math.min(1,(n-t0)/dur),e=1-Math.pow(1-p,3),v=to*e;el.textContent=m[1]+(dec?v.toFixed(dec):Math.round(v).toLocaleString("en-US"))+m[3];if(p<1)requestAnimationFrame(go)};requestAnimationFrame(go)})}
 function render(){absCounts();trackView();headBar();tabsBar();scopeBar();{const noS=view=="rpl"||view=="srch";$("#scope").style.display=noS?"none":"";$("#dates").style.display=noS?"none":"";if(view=="ana")$("#dates").style.display="none";if(noS)$("#dt").textContent=view=="srch"?"Find any star by name, Star ID, phone or national ID":"Quick email replies - English and Arabic"}const app=$("#app");app.innerHTML=view=="srch"?srView():view=="rep"?repView():view=="urg"?urgView():view=="new"?newView():view=="lma"?rlmView():view=="need"?nView():view=="bf"?bfView():view=="con"?conView():view=="rpl"?rplView():view=="ana"?anView():absView();
  const key=view+"|"+cur+"|"+nj.mode+"|"+rv.mode+"|"+ALL;if(key!=lastK&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const first=!lastK||lastK.split("|")[0]!=view;lastK=key;app.classList.remove("enter");void app.offsetWidth;[...app.children].forEach((c,i)=>c.style.setProperty("--i",Math.min(i,8)));app.querySelectorAll(".kpis,.strip,.hcs,.ucs,.rgs").forEach(g=>[...g.children].forEach((c,j)=>c.style.setProperty("--j",Math.min(j,14))));app.classList.add("enter");countUp(app);if(first)window.scrollTo({top:0,behavior:"smooth"})}else{lastK=key;app.classList.remove("enter")}}
-(async()=>{DAYS[SEED_DAY.d]=SEED_DAY;STARS=SEED_STARS;cur=SEED_DAY.d;renderUp();render();await load();renderUp();render();await startTrack();if(location.hash=="#owner")ownerPanel()})();
+(async()=>{DAYS[SEED_DAY.d]=SEED_DAY;STARS=SEED_STARS;cur=SEED_DAY.d;renderUp();render();await load();renderUp();render();syncDown().then(()=>flushUp(false));await startTrack();if(location.hash=="#owner")ownerPanel()})();
+
 </script>
 </body>
 </html>

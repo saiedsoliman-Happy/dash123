@@ -535,6 +535,8 @@ html[data-theme="light"] ::-webkit-scrollbar{width:12px;height:12px;background:#
 html[data-theme="light"] ::-webkit-scrollbar-thumb{background:#C9CAD3;border-radius:10px;border:3px solid #fff}
 html[data-theme="light"] ::-webkit-scrollbar-thumb:hover{background:#A9ABB8}
 html[data-theme="light"] ::-webkit-scrollbar-track{background:#fff}
+
+.rpdrag{cursor:grab}.rpdrag:active{cursor:grabbing}.rpdrag.dragging{opacity:.4;outline:2px dashed #FBBF24;outline-offset:2px}.rpdh{font-size:13px;color:var(--mut);background:color-mix(in srgb,#FBBF24 12%,transparent);border-radius:10px;padding:8px 12px;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -1567,14 +1569,14 @@ function rpCard(r){const c=RCM[r.c]||RCAT[6],fav=RPX.fav.includes(r.id),u=RPX.us
  ${RPIMG[r.id]?`<button class="rpa" dir="rtl" lang="ar" data-rimg="${r.id}" title="نسخ الرسالة مع الصورة">${esc(r.ar)}</button><img class="rpim1" src="${RPIMG[r.id]}" alt="صور البطاقة والرخص المطلوبة"><div class="rpb"><button class="btn s p" data-rimg="${r.id}">نسخ الرسالة + الصورة</button><a class="btn s" href="${RPIMG[r.id]}" download="bosta-required-documents.jpg">تنزيل الصورة</a></div></div>`:""}${RPIMG[r.id]?"":`${rpS.lang!="ar"?`<button class="rpe" data-rcp="${r.id}|en" title="Copy English">${esc(r.en)}</button>`:""}${rpS.lang!="en"&&r.ar?`<button class="rpa" dir="rtl" lang="ar" data-rcp="${r.id}|ar" title="نسخ العربي">${esc(r.ar)}</button>`:""}
  ${r.nt?`<div class="rpn" dir="rtl" lang="ar">&#128161; ${esc(r.nt)}</div>`:""}<div class="rpb"><button class="btn s p" data-rcp="${r.id}|en">Copy English</button>${r.ar?`<button class="btn s" data-rcp="${r.id}|ar">نسخ عربي</button><button class="btn s" data-rcp="${r.id}|both">Both</button>`:""}</div></div>`}`}
 function rplView(){const all=rpAll(),q=rpS.q.trim().toLowerCase();let L=all.filter(r=>(!rpS.cat||(rpS.cat=="fav"?RPX.fav.includes(r.id):r.c==rpS.cat))&&(!q||r.en.toLowerCase().includes(q)||r.ar.includes(rpS.q.trim())||(r.nt||"").includes(rpS.q.trim())));
- if(rpS.sort=="use")L.sort((a,b)=>(RPX.use[b.id]||0)-(RPX.use[a.id]||0));
+ const FV=rpS.cat=="fav";if(FV)L.sort((a,b)=>RPX.fav.indexOf(a.id)-RPX.fav.indexOf(b.id));else if(rpS.sort=="use")L.sort((a,b)=>(RPX.use[b.id]||0)-(RPX.use[a.id]||0));
  const cnt=k=>all.filter(r=>r.c==k).length,top=all.filter(r=>RPX.use[r.id]).sort((a,b)=>RPX.use[b.id]-RPX.use[a.id]).slice(0,5);
  const groups=rpS.sort=="cat"&&!rpS.cat&&!q?RCAT.map(c=>[c,L.filter(r=>r.c==c[0])]).filter(g=>g[1].length):[[null,L]];
  return`<div class="rpl"><aside class="card rps"><button class="rpk ${!rpS.cat?"on":""}" data-rcat="" style="--c:var(--red)"><i></i>All replies<b>${all.length}</b></button><button class="rpk ${rpS.cat=="fav"?"on":""}" data-rcat="fav" style="--c:#FBBF24"><i></i>&#9733; Favourites<b>${RPX.fav.length}</b></button>${RCAT.map(c=>`<button class="rpk ${rpS.cat==c[0]?"on":""}" data-rcat="${c[0]}" style="--c:${c[3]}"><i></i><span>${c[1]}<small dir="rtl">${c[2]}</small></span><b>${cnt(c[0])}</b></button>`).join("")}
  ${top.length?`<div class="rptop"><div class="sub">Most used</div>${top.map(r=>`<button class="rpq" data-rcp="${r.id}|en" title="Copy English">${esc(r.en)}</button>`).join("")}</div>`:""}</aside>
  <div><div class="card rpbar"><div class="tools" style="margin:0"><input id="rpq" placeholder="Search in English or Arabic" value="${esc(rpS.q).replace(/"/g,"&quot;")}" aria-label="Search replies"><div class="seg">${[["both","EN + AR"],["en","English"],["ar","عربي"]].map(x=>`<button class="btn s ${rpS.lang==x[0]?"on":""}" data-rlang="${x[0]}">${x[1]}</button>`).join("")}</div><select id="rps" aria-label="Sort">${opt([["cat","By category"],["use","Most used first"]],rpS.sort)}</select><span style="flex:1"></span><button class="btn s p" id="rpadd">+ New reply</button></div>
  ${rpS.add?`<div class="rpn"><select id="rnc" aria-label="Category">${opt(RCAT.map(c=>[c[0],c[1]]),rpS.cat&&rpS.cat!="fav"?rpS.cat:"fol")}</select><textarea id="rne" placeholder="English reply" style="direction:ltr;text-align:left"></textarea><textarea id="rna" placeholder="الرد بالعربي" dir="rtl"></textarea><div class="tools" style="margin:0"><button class="btn s p" id="rnsave">Save reply</button><button class="btn s" id="rncancel">Cancel</button><span class="sub">Saved on this device.</span></div></div>`:""}</div>
- ${groups.map(([c,R])=>`${c?`<div class="rpg" style="--c:${c[3]}"><b>${c[1]}</b><span dir="rtl">${c[2]}</span><em>${R.length} replies</em></div>`:""}<div class="rpgrid">${R.map(rpCard).join("")}</div>`).join("")||'<div class="card"><div class="note">No reply matches.</div></div>'}
+ ${groups.map(([c,R])=>`${c?`<div class="rpg" style="--c:${c[3]}"><b>${c[1]}</b><span dir="rtl">${c[2]}</span><em>${R.length} replies</em></div>`:""}${FV&&R.length>1?`<div class="rpdh">&#10021; Drag any reply to put your favourites in the order you like - it saves by itself.</div>`:""}<div class="rpgrid ${FV?"rpfav":""}">${R.map(r=>FV?rpCard(r).replace('<div class="rpc"',`<div class="rpc rpdrag" draggable="true" data-rid="${esc(r.id)}"`):rpCard(r)).join("")}</div>`).join("")||'<div class="card"><div class="note">No reply matches.</div></div>'}
  <div class="note">Tap any text to copy it. Every copy is counted so the replies you use most rise to the top.</div></div></div>`}
 $("#app").addEventListener("click",e=>{if(view!="rpl")return;const B=e.target.closest("button");if(!B)return;const d=B.dataset;
  if(d.rcp){const[id,l]=d.rcp.split("|"),r=rpAll().find(x=>x.id==id);if(!r)return;const t=l=="en"?r.en:l=="ar"?r.ar:r.en+"\n\n"+r.ar;RPX.use[id]=(RPX.use[id]||0)+1;rpSave();copyTxt(t,B.classList.contains("btn")?B:{textContent:""},"Copied");toast(l=="ar"?"تم نسخ الرد العربي":l=="both"?"Copied English + Arabic":"Copied: "+r.en.slice(0,60)+(r.en.length>60?"...":""));setTimeout(render,900)}
@@ -2076,6 +2078,13 @@ addEventListener("popstate",e=>{const s=e.state||{v:"rep",md:0};NAVL=true;try{co
 history.replaceState({v:"rep",md:0},"");
 (async()=>{DAYS[SEED_DAY.d]=SEED_DAY;if(SEED_D20)DAYS[SEED_D20.d]=SEED_D20;STARS=SEED_STARS;cur=(SEED_D20||SEED_DAY).d;renderUp();render();await load();renderUp();render();syncDown().then(()=>flushUp(false));let LSY=Date.now();const autoSync=()=>{if(document.hidden||Date.now()-LSY<60000)return;LSY=Date.now();syncDown(true)};setInterval(autoSync,120000);document.addEventListener("visibilitychange",autoSync);await startTrack();if(location.hash=="#owner")ownerPanel()})();
 
+
+// favourites: drag to reorder
+let RPD=null;
+document.addEventListener("dragstart",e=>{const c=e.target.closest&&e.target.closest(".rpdrag");if(!c)return;RPD=c;c.classList.add("dragging");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",c.dataset.rid)}catch(x){}});
+document.addEventListener("dragover",e=>{if(!RPD)return;const g=RPD.parentElement,t=e.target.closest&&e.target.closest(".rpdrag");e.preventDefault();if(!t||t===RPD||t.parentElement!==g)return;const r=t.getBoundingClientRect(),after=e.clientX>r.left+r.width/2;g.insertBefore(RPD,after?t.nextSibling:t)});
+document.addEventListener("drop",e=>{if(RPD)e.preventDefault()});
+document.addEventListener("dragend",()=>{if(!RPD)return;const g=RPD.parentElement;RPD.classList.remove("dragging");RPD=null;const ids=[...g.querySelectorAll(".rpdrag")].map(c=>c.dataset.rid),rest=RPX.fav.filter(i=>!ids.includes(i));RPX.fav=ids.concat(rest);rpSave();toast("Favourites order saved")});
 </script>
 </body>
 </html>

@@ -577,7 +577,8 @@ const hk=x=>String(x||"").toLowerCase().replace(/\s*hub\s*$/,"").replace(/[^a-z0
 const SNAME=Object.fromEntries(SENIORS.map(s=>[s[0],s[1]])),SCOL=Object.fromEntries(SENIORS.map(s=>[s[0],s[2]])),sn=k=>SNAME[k]||k||"",scol=k=>SCOL[k]||"#888";
 const $=s=>document.querySelector(s),f=n=>Math.round(n).toLocaleString("en-US"),f1=n=>n.toLocaleString("en-US",{maximumFractionDigits:1,minimumFractionDigits:1}),pc=n=>(n*100).toFixed(1)+"%";
 const sg=(n,d)=>(n>0?"+":n<0?"-":"")+(d?Math.abs(n).toFixed(d):f(Math.abs(n)));
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const IDB={db:null,open(){return this.db||(this.db=new Promise((r,j)=>{try{const q=indexedDB.open("bosta_fleet",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}catch(e){j(e)}}))},async get(k){try{const d=await this.open();return await new Promise(r=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)})}catch(e){return undefined}},async set(k,v){try{const d=await this.open();d.transaction("kv","readwrite").objectStore("kv").put(v,k)}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(k=="bosta_v2_days")IDB.set(k,JSON.parse(JSON.stringify(v)));try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){if(k=="bosta_v2_days"&&v&&typeof v=="object"){const ks=Object.keys(v).sort();while(ks.length>1){ks.shift();const o={};ks.forEach(x=>o[x]=v[x]);try{localStorage.setItem(k,JSON.stringify(o));return true}catch(e2){}}}return false}}};
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error("timeout")),ms||9000))]);
 // ---------- state
 let DAYS={},PERSIST=new Set(),STARS=null,CFG={tg:Object.assign({},CF.tg),sd:Object.assign({},CF.sd)},DB=null,DBW=true,cur=null,ALL=false,AGG=null,view="rep",logoC=null,SENT={};
@@ -619,7 +620,7 @@ document.addEventListener("drop",e=>{if(e.target.closest&&e.target.closest("#up"
 {const fl=$("#fav"),im=new Image();im.onload=()=>{const fr=[];for(let i=0;i<12;i++){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d"),t=i/12,o=.35+.65*(.5+.5*Math.cos(t*2*Math.PI));x.globalAlpha=o;x.drawImage(im,0,0,64,64);fr.push(c.toDataURL("image/png"))}let i=0;if(!matchMedia("(prefers-reduced-motion: reduce)").matches)setInterval(()=>{if(document.hidden)return;fl.href=fr[i=(i+1)%fr.length]},180)};im.src=fl.href}
 // ---------- storage (shared db + this device)
 async function load(){
- DAYS=LS.get("bosta_v2_days",{});Object.keys(DAYS).forEach(k=>PERSIST.add(k));STARS=LS.get("bosta_v2_stars",null);const c=LS.get("bosta_v3_cfg",null);if(c){Object.assign(CFG.tg,c.tg||{});Object.assign(CFG.sd,c.sd||{})}
+ DAYS=LS.get("bosta_v2_days",{});{const X=await IDB.get("bosta_v2_days");if(X)Object.entries(X).forEach(([k,v])=>{if(v&&v.hubs&&(!DAYS[k]||better(v,DAYS[k])))DAYS[k]=v})}Object.keys(DAYS).forEach(k=>PERSIST.add(k));STARS=LS.get("bosta_v2_stars",null);const c=LS.get("bosta_v3_cfg",null);if(c){Object.assign(CFG.tg,c.tg||{});Object.assign(CFG.sd,c.sd||{})}
  try{DB=await tmo(claude.use("db"),9000)}catch(e){DB=null}
  if(DB){try{const q=await tmo(DB.collection("days").get());q.docs.forEach(d=>{const v=d.data();if(v&&v.d){DAYS[v.d]=v;PERSIST.add(v.d)}});
    const c2=await tmo(DB.doc("cfg/hubs3").get());if(c2.exists){const v=c2.data();Object.assign(CFG.tg,v.tg||{});Object.assign(CFG.sd,v.sd||{})}
@@ -2064,7 +2065,7 @@ async function fbPub(body){await fbInit();const now=Date.now(),ks=Object.keys(bo
  LS.set("bosta_v4_rvf",RVF);await FB.F.setDoc(fbD("idx"),I,{merge:true});return I}
 function fbListen(){FB.F.onSnapshot(fbD("idx"),s=>{FBL=true;if(!s.exists()){LUP=null;fbOld();return}const I=s.data();LUP=I;FBQ=FBQ.then(()=>fbApply(I)).catch(()=>{})},()=>{FBL=false;syncDown(true)})}
 async function fbApply(I,manual){SYS.st="busy";{const s=$("#sylb");if(s)s.innerHTML=syncLbl()}let ch=0,last="",bad=0;
- const need=Object.keys(I.days||{}).filter(k=>k[0]=="_"?RVF.days[k]!=I.days[k]:k>=DFROM&&RVF.days[k]!=I.days[k]);
+ const need=Object.keys(I.days||{}).filter(k=>k[0]=="_"?RVF.days[k]!=I.days[k]:k>=DFROM&&(RVF.days[k]!=I.days[k]||!DAYS[k]));
  const GOT=await Promise.all(need.map(k=>fbGet(k).then(D=>[k,D],()=>{bad++;return[k,undefined]})));
  for(const [k,D] of GOT){if(D===undefined)continue;if(D===null){RVF.days[k]=I.days[k];continue}try{const r=applyItem(k,D,RVF,I.days[k]);if(r){ch++;if(r==2&&k>last)last=k}}catch(e){}}
  if(I.stars&&RVF.stars!=I.stars){try{const S=await fbGet("stars");if(S&&S.m){RVF.stars=I.stars;if(stDate(S)>=stDate(STARS)){delete S._v;STARS=S;LS.set("bosta_v2_stars",STARS);ch++}}}catch(e){bad++}}
@@ -2111,7 +2112,7 @@ function remSettings(){const on=REM.on;openM(`<div class="mh"><div><span class="
  <div class="remb"><button class="btn p" id="remsave">Save</button><button class="btn" id="remtest">Test the notification</button>${"Notification" in window&&Notification.permission!="granted"?'<button class="btn" id="remperm">Allow desktop notifications</button>':""}</div>`,"sm")}
 document.addEventListener("click",e=>{const id=e.target.id;if(id=="remsave"){REM={on:$("#remon").checked,t:[$("#remt1").value,$("#remt2").value].filter(Boolean),off:[5]};LS.set("bosta_v4_rem",REM);closeM();toast("Reminder saved - "+REM.t.join(" and "))}else if(id=="remtest"){closeM();delete REMS[remKey("Test")];remShow("Test")}else if(id=="remperm"){try{Notification.requestPermission().then(()=>{closeM();remSettings()})}catch(x){}}else if(e.target.closest("[data-remset]"))remSettings()});
 // ---------- new dashboard version: tell everyone and offer a reload
-const BUILD="1798379587";let VERN=false;
+const BUILD="1798381314";let VERN=false;
 async function verCheck(){if(VERN||location.protocol!="https:")return;try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text(),m=t.match(/const BUILD="(\d+)"/);if(m&&m[1]!==BUILD&&+m[1]>+BUILD){VERN=true;osNote("✨ Bosta Fleet LM was updated","A new version of the dashboard is ready - click to open it.","bfl-ver",{rem:"reload"});
  const w=document.createElement("div");w.className="remw vern";w.innerHTML='<div class="remc"><span class="remi">&#10024;</span><div class="remx"><b>New version of the dashboard</b><small>Reload to get the latest changes</small></div><div class="remb"><button class="btn p s" onclick="location.reload()">Reload now</button><button class="btn s" onclick="this.closest(\'.vern\').remove()">Later</button></div></div>';document.body.appendChild(w)}}catch(e){}}
 setTimeout(verCheck,15000);setInterval(verCheck,5*60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)verCheck()});
